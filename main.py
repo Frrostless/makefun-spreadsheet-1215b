@@ -2,23 +2,25 @@
 
 import os
 
-ENTRY = """Email Harvester - 200 messy notes to a clean list in 1 paste, saves ~1 hour
-1) Paste in B2 (Google Sheets), notes in A2:A:
-=LET(e,ARRAYFORMULA(LOWER(IFERROR(REGEXEXTRACT(A2:A,"[\\w.+-]+@[\\w-]+\\.[\\w.]+"),""))),SORT(UNIQUE(FILTER(e,e<>""))))
-First email per note, lowercased, blanks/dupes dropped, sorted A-Z; new notes join by themselves.
-2) Example, A2:A6 in, B2:B3 out:
-A: "Call Ana@Example.com" | "no email, call office" | "backup: ana@example.COM" | "Send to bob+news@shop.co.uk!" | (blank)
-B: ana@example.com / bob+news@shop.co.uk
-No-address and blank rows vanish; rows 1 and 3 differ only by case, so they collapse to one.
-3) When to use: before a mail-merge or CRM cleanup where addresses hide in free-text notes.
+ENTRY = """Reorder List - 1 paste scans 300 stock lines, writes the order, saves ~1 hour
+1) Paste in F2 (Sheets). A=item B=on hand C=reorder point D=avg/day, from row 2:
+=LET(f,FILTER(A2:D,(B2:B<=C2:C)*(A2:A<>"")),SORT(HSTACK(INDEX(f,,1),INDEX(f,,3)+14*INDEX(f,,4)-INDEX(f,,2),ROUND(INDEX(f,,2)/INDEX(f,,4),1)),3,TRUE))
+Spills Item | Order qty | Days of cover, soonest-out first; qty = to point + 14 days' sales.
+2) Example in (item, on hand, point, /day):
+Mugs 10 30 4 | Plates 50 20 2 | Napkins 5 10 1 | Cups 0 12 3
+Out: Cups 54 0 | Mugs 76 2.5 | Napkins 19 5
+Mugs check: 30+14x4-10=76, cover 10/4=2.5. Plates are above their point, so absent.
+3) When to use: the weekly stock check you eyeball line by line.
 4) Error checklist:
-- #REF! = something sits below B2; clear the spill area.
-- Only the first address per note is taken; split two-address notes.
-- A sentence-end dot can sneak in ("a@b.com."); spot-check the tail.
-- Apostrophes (o'brien@x.com) get cut short; fix those by hand."""
+- Avg/day 0 divides by zero; give slow lines 0.1, not 0.
+- Blank on-hand reads as 0 and jumps the queue; count first.
+- Text like "10 pcs" breaks the maths; keep B-D numeric.
+- #REF! = spill area blocked; clear cells right/below F2.
+- Set 14 to lead time plus safety days."""
 
 
-def main():
+def main() -> None:
+    """Write ENTRY verbatim; fall back to a local file off-harness."""
     try:
         os.makedirs("/output", exist_ok=True)
         path = "/output/entry.txt"
