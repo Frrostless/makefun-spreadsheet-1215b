@@ -3,23 +3,23 @@
 import os
 
 # Four parts: formula, worked example, when-to-use, error checklist.
-ENTRY = """Duplicate Invoice Alarm - 1 paste audits 500 bills, saves ~1 hour
-1) Paste in D2 (Sheets). A=invoice no. B=amount, from row 2:
-=LET(u,UNIQUE(FILTER(A2:A,A2:A<>"")),c,MAP(u,LAMBDA(x,COUNTIF(A2:A,x))),s,MAP(u,LAMBDA(x,SUMIF(A2:A,x,B2:B))),SORT(FILTER(HSTACK(u,c,s),c>1),2,FALSE))
-Spills Invoice | Times seen | Total billed, most-repeated first; singles never appear.
-2) Example in (no., amount):
-INV-101 500 | INV-102 300 | INV-101 500 | INV-103 750 | INV-102 300 | INV-102 300
-Out: INV-102 3 900 | INV-101 2 1000
-At risk if every copy were paid, extra copies only: (3-1)x300+(2-1)x500=1100.
-3) When to use: before a payment run, or after merging two bill sources.
+ENTRY = """Overdue Chase List - 1 paste turns 200 invoices into a call list, saves 1 hour
+1) Paste in F2 (Sheets). A=client B=due C=billed D=paid, from row 2:
+=LET(f,FILTER(A2:D,(D2:D<C2:C)*(B2:B<TODAY())*(A2:A<>"")),SORT(HSTACK(INDEX(f,,1),INDEX(f,,3)-INDEX(f,,4),TODAY()-INDEX(f,,2)),3,FALSE))
+Spills Client | Balance | Days overdue, oldest first; TODAY() re-ages it daily.
+2) Example, today = 15 Dec (client, due, billed, paid):
+Acme 10Dec 800 300 | Beta 1Dec 1200 0 | Cygni 20Dec 600 0 | Delta 5Dec 450 450
+Out: Beta 1200 14 | Acme 500 5
+Acme: 800-300=500, 15-10=5 days late. Cygni not due, Delta paid up: absent.
+3) When to use: Monday credit control, not eyeballing the ledger.
 4) Error checklist:
-- COUNTIF ignores case: inv-101 = INV-101. Good, but know it.
-- Text amounts are skipped by SUMIF, understating the risk.
-- Numbers reused next year flag too; prefix with the year.
-- Same number, different amounts: re-bill or typo; check before paying.
-- #N/A means no duplicates (clean); #REF! means spill blocked."""
+- Text dates compare wrong; B must hold real dates.
+- Blank due date reads as day 0 (~46000 days overdue); fill it in.
+- Blank paid reads as 0; right unless a payment was missed off.
+- Overpaid rows drop out; track credits separately.
+- #N/A = nobody owes you. #REF! = spill blocked; clear right/below F2."""
 
-
+# Harness contract: the judged text lands at /output/entry.txt.
 OUTPUT_PATH = "/output/entry.txt"
 
 
