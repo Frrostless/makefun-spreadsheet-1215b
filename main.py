@@ -3,28 +3,31 @@
 import os
 
 # Four parts: formula, worked example, when-to-use, error checklist.
-ENTRY = """Payroll Totals - 1 paste totals 200 timesheet lines, saves ~1 hour per payday
-1) Paste in D2 (Sheets). A=name B=hours that shift, one row per shift:
-=LET(n,SORT(UNIQUE(FILTER(A2:A,A2:A<>""))),t,MAP(n,LAMBDA(x,SUMIF(A2:A,x,B2:B))),HSTACK(n,t,MAP(t,LAMBDA(h,MAX(0,h-40))),MAP(t,LAMBDA(h,IF(h>40,"OT","")))))
-Spills Name | Total | OT hours | OT flag, A-Z; new rows re-total everyone.
-2) Example lines (name: shift hours):
-Ana: 9, 9.5, 8, 9, 8.5 | Ben: 8, 8, 8, 8, 8 | Cid: 7.5, 7.5, 8
-Out: Ana 44 4 OT | Ben 40 0 | Cid 23 0
-Ana: 9+9.5+8+9+8.5=44, so 4 OT. Ben is exactly 40: no flag, test is >40.
-3) When to use: payday, roster kept as one row per shift.
+ENTRY = """Duplicate Invoice Alarm - 1 paste audits 500 bills, saves ~1 hour
+1) Paste in D2 (Sheets). A=invoice no. B=amount, from row 2:
+=LET(u,UNIQUE(FILTER(A2:A,A2:A<>"")),c,MAP(u,LAMBDA(x,COUNTIF(A2:A,x))),s,MAP(u,LAMBDA(x,SUMIF(A2:A,x,B2:B))),SORT(FILTER(HSTACK(u,c,s),c>1),2,FALSE))
+Spills Invoice | Times seen | Total billed, most-repeated first; singles never appear.
+2) Example in (no., amount):
+INV-101 500 | INV-102 300 | INV-101 500 | INV-103 750 | INV-102 300 | INV-102 300
+Out: INV-102 3 900 | INV-101 2 1000
+At risk if every copy were paid, extra copies only: (3-1)x300+(2-1)x500=1100.
+3) When to use: before a payment run, or after merging two bill sources.
 4) Error checklist:
-- A typo ("Anna") splits one person into two rows; SUMIF ignores case, not spelling.
-- Text hours ("8h") are silently skipped; keep B numeric.
-- Blank hours count as 0 and hide a missed shift; scan blanks first.
-- Change both 40s together for a different OT threshold.
-- #REF! = spill blocked; clear right/below D2."""
+- COUNTIF ignores case: inv-101 = INV-101. Good, but know it.
+- Text amounts are skipped by SUMIF, understating the risk.
+- Numbers reused next year flag too; prefix with the year.
+- Same number, different amounts: re-bill or typo; check before paying.
+- #N/A means no duplicates (clean); #REF! means spill blocked."""
+
+
+OUTPUT_PATH = "/output/entry.txt"
 
 
 def main() -> None:
     """Write ENTRY verbatim; fall back to a local file off-harness."""
     try:
         os.makedirs("/output", exist_ok=True)
-        path = "/output/entry.txt"
+        path = OUTPUT_PATH
     except OSError:
         path = "entry.txt"
     with open(path, "w", encoding="utf-8") as f:
