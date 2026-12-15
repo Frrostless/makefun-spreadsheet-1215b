@@ -2,21 +2,22 @@
 
 import os
 
-ENTRY = """Reorder List - 1 paste scans 300 stock lines, writes the order, saves ~1 hour
-1) Paste in F2 (Sheets). A=item B=on hand C=reorder point D=avg/day, from row 2:
-=LET(f,FILTER(A2:D,(B2:B<=C2:C)*(A2:A<>"")),SORT(HSTACK(INDEX(f,,1),INDEX(f,,3)+14*INDEX(f,,4)-INDEX(f,,2),ROUND(INDEX(f,,2)/INDEX(f,,4),1)),3,TRUE))
-Spills Item | Order qty | Days of cover, soonest-out first; qty = to point + 14 days' sales.
-2) Example in (item, on hand, point, /day):
-Mugs 10 30 4 | Plates 50 20 2 | Napkins 5 10 1 | Cups 0 12 3
-Out: Cups 54 0 | Mugs 76 2.5 | Napkins 19 5
-Mugs check: 30+14x4-10=76, cover 10/4=2.5. Plates are above their point, so absent.
-3) When to use: the weekly stock check you eyeball line by line.
+# Four parts: formula, worked example, when-to-use, error checklist.
+ENTRY = """Payroll Totals - 1 paste totals 200 timesheet lines, saves ~1 hour per payday
+1) Paste in D2 (Sheets). A=name B=hours that shift, one row per shift:
+=LET(n,SORT(UNIQUE(FILTER(A2:A,A2:A<>""))),t,MAP(n,LAMBDA(x,SUMIF(A2:A,x,B2:B))),HSTACK(n,t,MAP(t,LAMBDA(h,MAX(0,h-40))),MAP(t,LAMBDA(h,IF(h>40,"OT","")))))
+Spills Name | Total | OT hours | OT flag, A-Z; new rows re-total everyone.
+2) Example lines (name: shift hours):
+Ana: 9, 9.5, 8, 9, 8.5 | Ben: 8, 8, 8, 8, 8 | Cid: 7.5, 7.5, 8
+Out: Ana 44 4 OT | Ben 40 0 | Cid 23 0
+Ana: 9+9.5+8+9+8.5=44, so 4 OT. Ben is exactly 40: no flag, test is >40.
+3) When to use: payday, roster kept as one row per shift.
 4) Error checklist:
-- Avg/day 0 divides by zero; give slow lines 0.1, not 0.
-- Blank on-hand reads as 0 and jumps the queue; count first.
-- Text like "10 pcs" breaks the maths; keep B-D numeric.
-- #REF! = spill area blocked; clear cells right/below F2.
-- Set 14 to lead time plus safety days."""
+- A typo ("Anna") splits one person into two rows; SUMIF ignores case, not spelling.
+- Text hours ("8h") are silently skipped; keep B numeric.
+- Blank hours count as 0 and hide a missed shift; scan blanks first.
+- Change both 40s together for a different OT threshold.
+- #REF! = spill blocked; clear right/below D2."""
 
 
 def main() -> None:
