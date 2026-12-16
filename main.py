@@ -3,21 +3,19 @@
 import os
 
 # Four parts: formula, worked example, when-to-use, error checklist.
-ENTRY = """Overdue Chase List - 1 paste turns 200 invoices into a call list, saves 1 hour
-1) Paste in F2 (Sheets). A=client B=due C=billed D=paid, from row 2:
-=LET(f,FILTER(A2:D,(D2:D<C2:C)*(B2:B<TODAY())*(A2:A<>"")),SORT(HSTACK(INDEX(f,,1),INDEX(f,,3)-INDEX(f,,4),TODAY()-INDEX(f,,2)),3,FALSE))
-Spills Client | Balance | Days overdue, oldest first; TODAY() re-ages it daily.
-2) Example, today = 15 Dec (client, due, billed, paid):
-Acme 10Dec 800 300 | Beta 1Dec 1200 0 | Cygni 20Dec 600 0 | Delta 5Dec 450 450
-Out: Beta 1200 14 | Acme 500 5
-Acme: 800-300=500, 15-10=5 days late. Cygni not due, Delta paid up: absent.
-3) When to use: Monday credit control, not eyeballing the ledger.
+# Orthogonal revision: bank reconciliation replaces the overdue-invoice chase.
+ENTRY = """Bank Lines With No Invoice - 1 paste reconciles 500 bank lines in seconds, saves an hour every month-end
+1) Paste in F2 (Sheets). A=bank ref B=bank amount, D=invoice refs, from row 2:
+=FILTER(A2:B,(A2:A<>"")*ISNA(MATCH(A2:A,D2:D,0)))
+Spills every bank line whose ref matches no invoice: fees, duplicates, mystery payments, in bank order.
+2) Example bank: INV-1 800 | FEE 15 | INV-2 450 | INV-9 300 | FEE 15. Invoices D: INV-1, INV-2
+Out: FEE 15 | INV-9 300 | FEE 15. Matched lines vanish; 330 of unexplained money needs chasing.
+3) When to use: month-end reconciliation instead of ticking 500 lines off by eye.
 4) Error checklist:
-- Text dates compare wrong; B must hold real dates.
-- Blank due date reads as day 0 (~46000 days overdue); fill it in.
-- Blank paid reads as 0; right unless a payment was missed off.
-- Overpaid rows drop out; track credits separately.
-- #N/A = nobody owes you. #REF! = spill blocked; clear right/below F2."""
+- Ref 00123 stored as number 123 will not match text "00123"; format both as text.
+- Trailing spaces break matches; wrap refs in TRIM when importing.
+- Two bank lines can match one invoice; run a duplicate check too.
+- #N/A = fully reconciled. #REF! = spill blocked; clear below F2."""
 
 # Harness contract: the judged text lands at /output/entry.txt.
 OUTPUT_PATH = "/output/entry.txt"
